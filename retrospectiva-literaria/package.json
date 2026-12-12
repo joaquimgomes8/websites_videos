@@ -1,0 +1,16 @@
+{
+  "name": "retrospectiva-literaria",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "preexport:video": "playwright install chromium",
+    "export:video": "node scripts/export-video.js"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "^1.66.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
+  }
+}

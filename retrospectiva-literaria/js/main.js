@@ -3,8 +3,11 @@
   const stage = document.getElementById("stage");
   const data = window.RETRO;
   const timing = data.timing;
+  const exportMode = new URLSearchParams(window.location.search).get("export") === "video";
   let master;
   let selectedSpeed = 1;
+
+  if (exportMode) document.body.classList.add("video-export");
 
   function applySpeed() {
     master.timeScale(timing.overallSpeed * selectedSpeed);

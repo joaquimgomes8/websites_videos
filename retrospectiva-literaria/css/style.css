@@ -64,3 +64,7 @@ html, body { height: 100%; background: #050e0f; color: var(--papel); font-family
   border: 1px solid var(--ambar); background: transparent; color: var(--papel); cursor: pointer; }
 .controls button:hover, .controls button:focus-visible { background: var(--ambar); color: var(--petroleo-fundo); }
 .controls label { display: flex; gap: 8px; align-items: center; }
+
+/* Modo usado pelo Playwright: o palco ocupa todo o quadro, sem controles externos. */
+.video-export .viewport { inset: 0; }
+.video-export .controls { display: none; }

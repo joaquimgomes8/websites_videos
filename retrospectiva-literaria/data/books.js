@@ -4,12 +4,12 @@
 window.RETRO = {
   year: 2026,
   title: "Minha retrospectiva literária",
-  closing: "Que 2027 tenha mais páginas viradas.",
+  closing: "Que 2027 tenha mais.",
   timing: {
-    bookDisplay: 1.8,
+    bookDisplay: 2.5,
     transition: 0.25,
-    opening: 3.5,
-    closing: 2.5,
+    opening: 3,
+    closing: 2,
     highlight: 2.4,
     statistics: 3.5,
     overallSpeed: 1
@@ -43,6 +43,9 @@ window.RETRO = {
       comment: "So pra quem gosta de filosofia", favorite: false, quote: "" },
 
     { title: "A Torre Negra: O Pistoleiro", author: "Stephen King", cover: "assets/images/a_torre_negra_o_pistoleiro.jpg", color: "#7a4a1c", rating: 4, pages: 264,
-      comment: "Stephen King nao é o melhor escritor de terror?", favorite: false, quote: "" }
+      comment: "Stephen King nao é o melhor escritor de terror?", favorite: false, quote: "" },
+
+    { title: "Frankenstein", author: "Mary Shelley", cover: "assets/images/frankenstein.jpg", color: "#7a4a1c", rating: 4, pages: 264,
+      comment: "Ainda lendo, mas otimo!", favorite: false, quote: "" }
   ]
 };
