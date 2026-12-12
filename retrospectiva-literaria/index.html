@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retrospectiva literária 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="viewport" id="viewport">
+    <!-- Palco fixo 1080x1920 (9:16). É escalado via JS para caber na janela. -->
+    <div class="stage" id="stage" aria-label="Animação da retrospectiva"></div>
+  </main>
+
+  <nav class="controls" id="controls">
+    <button id="btn-play">Reproduzir</button>
+    <button id="btn-restart">Reiniciar</button>
+    <label>Velocidade
+      <select id="speed">
+        <option value="0.5">0,5×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1,5×</option>
+        <option value="2">2×</option>
+      </select>
+    </label>
+    <button id="btn-export">Gravar vídeo</button>
+    <!-- TODO: painel para adicionar/remover/reordenar livros -->
+  </nav>
+
+  <!-- Scripts clássicos (não use type="module": não funciona abrindo o arquivo direto no Windows) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="data/books.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
