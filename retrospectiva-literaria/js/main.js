@@ -2,7 +2,13 @@
 (function () {
   const stage = document.getElementById("stage");
   const data = window.RETRO;
+  const timing = data.timing;
   let master;
+  let selectedSpeed = 1;
+
+  function applySpeed() {
+    master.timeScale(timing.overallSpeed * selectedSpeed);
+  }
 
   // Escala o palco 1080x1920 para caber na janela, mantendo 9:16
   function fit() {
@@ -27,15 +33,23 @@
       } else { master.pause(); playBtn.textContent = "Reproduzir"; }
     };
     document.getElementById("btn-restart").onclick = () => { master.restart(); playBtn.textContent = "Pausar"; };
-    document.getElementById("speed").onchange = e => master.timeScale(parseFloat(e.target.value));
+    document.getElementById("speed").onchange = e => {
+      selectedSpeed = parseFloat(e.target.value);
+      applySpeed();
+    };
     master.eventCallback("onComplete", () => (playBtn.textContent = "Reproduzir"));
     document.getElementById("btn-export").onclick = () => {
-      master.pause(0); master.timeScale(1);
-      Exporter.record({ durationMs: master.duration() * 1000, onStart: () => master.play() });
+      master.pause(0);
+      applySpeed();
+      const playbackRate = timing.overallSpeed * selectedSpeed;
+      Exporter.record({
+        durationMs: master.duration() / playbackRate * 1000,
+        onStart: () => master.play()
+      });
     };
   }
 
   window.addEventListener("resize", fit);
-  fit(); build(); bindControls();
+  fit(); build(); applySpeed(); bindControls();
   window.retro = { master }; // facilita depurar no console: retro.master.seek(10)
 })();

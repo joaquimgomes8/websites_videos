@@ -1,6 +1,8 @@
 // Cada cena cria seu DOM e retorna uma timeline GSAP. A timeline mestre (main.js) as encadeia.
 // Para criar uma cena nova: escreva uma função (stage, data) => timeline e registre em Scenes.list.
 (function () {
+  const timing = window.RETRO.timing;
+
   function makeScene(stage, id, html) {
     const s = document.createElement("section");
     s.className = "scene"; s.id = id; s.innerHTML = html;
@@ -12,7 +14,7 @@
     return gsap.timeline()
       .set(scene, { visibility: "visible" })
       .add(tl)
-      .to(scene, { autoAlpha: 0, duration: .6 }, dur - .6)
+      .to(scene, { autoAlpha: 0, duration: timing.transition }, dur - timing.transition)
       .set(scene, { visibility: "hidden" });
   }
 
@@ -21,13 +23,13 @@
     const s = makeScene(stage, "scene-intro", `<h1 class="title"></h1><p class="subtitle">${d.year}</p>`);
     const words = Anim.splitWords(s.querySelector(".title"), d.title);
     const tl = gsap.timeline();
-    tl.from(words, { yPercent: 110, rotation: 4, duration: 1.1, stagger: .18, ease: "power4.out" })
-      .from(".subtitle", { autoAlpha: 0, y: 30, duration: 1 }, "-=.3");
+    tl.from(words, { yPercent: 110, rotation: 3, duration: timing.transition * 2, stagger: timing.transition * .3, ease: "power3.out" })
+      .from(s.querySelector(".subtitle"), { autoAlpha: 0, y: 18, duration: timing.transition * 1.5 }, "-=.15");
     // TODO: elementos de livros flutuando ao fundo, abertura cinematográfica
-    return wrap(s, tl, 6);
+    return wrap(s, tl, timing.opening);
   }
 
-  // CENA 2 — Um bloco por livro (4s cada)
+  // CENA 2 — Um bloco curto por livro
   function books(stage, d) {
     const master = gsap.timeline();
     d.books.forEach((b, i) => {
@@ -39,11 +41,13 @@
         <p class="stars">${Anim.stars(b.rating)}</p>
         <p class="comment">${b.comment || ""}</p>`);
       const tl = gsap.timeline();
-      tl.from(s.querySelector(".cover"), { rotationY: -70, z: -600, autoAlpha: 0, duration: 1.2, ease: "power3.out" })
-        .to(s.querySelector(".cover"), { rotationY: 8, scale: 1.04, duration: 3, ease: "none" }, 0)
-        .from(s.querySelectorAll(".book-title,.book-author,.stars,.comment"), { y: 40, autoAlpha: 0, duration: .8, stagger: .15 }, .6);
+      tl.from(s.querySelector(".cover"), { rotationY: -16, z: -40, autoAlpha: 0, duration: timing.transition, ease: "power2.out" })
+        .to(s.querySelector(".cover"), { scale: 1.015, duration: timing.bookDisplay, ease: "none" }, 0)
+        .from(s.querySelectorAll(".book-title,.book-author,.stars,.comment"), {
+          y: 16, autoAlpha: 0, duration: timing.transition, stagger: timing.transition * .15
+        }, timing.transition * .5);
       // TODO: variações de entrada por livro (aproximação, rotação, profundidade)
-      master.add(wrap(s, tl, 4));
+      master.add(wrap(s, tl, timing.bookDisplay));
     });
     return master;
   }
@@ -55,9 +59,9 @@
       const s = makeScene(stage, "scene-fav-" + i,
         `<p class="quote">“${b.quote}”</p><p class="book-author">${b.title} — ${b.author}</p>`);
       const tl = gsap.timeline();
-      tl.from(".quote", { scale: .9, autoAlpha: 0, duration: 1.2, ease: "power2.out" }, 0)
-        .from(s.querySelector(".book-author"), { autoAlpha: 0, y: 20, duration: .8 }, .8);
-      master.add(wrap(s, tl, 4));
+      tl.from(s.querySelector(".quote"), { scale: .97, autoAlpha: 0, duration: timing.transition * 2, ease: "power2.out" }, 0)
+        .from(s.querySelector(".book-author"), { autoAlpha: 0, y: 12, duration: timing.transition }, timing.transition * 1.5);
+      master.add(wrap(s, tl, timing.highlight));
     });
     return master;
   }
@@ -69,11 +73,11 @@
       <div class="stat"><div class="num" id="n-books">0</div><div class="lbl">livros lidos</div></div>
       <div class="stat"><div class="num" id="n-pages">0</div><div class="lbl">páginas viradas</div></div>`);
     const tl = gsap.timeline();
-    tl.from(s.querySelectorAll(".stat"), { autoAlpha: 0, y: 60, duration: .8, stagger: .3 })
-      .add(Anim.counter(s.querySelector("#n-books"), d.books.length, 2), .2)
-      .add(Anim.counter(s.querySelector("#n-pages"), pages, 2.5), .5);
+    tl.from(s.querySelectorAll(".stat"), { autoAlpha: 0, y: 30, duration: timing.transition * 1.5, stagger: timing.transition * .5 })
+      .add(Anim.counter(s.querySelector("#n-books"), d.books.length, timing.statistics * .4), .15)
+      .add(Anim.counter(s.querySelector("#n-pages"), pages, timing.statistics * .5), .35);
     // TODO: média de notas, gêneros, autor mais lido
-    return wrap(s, tl, 6);
+    return wrap(s, tl, timing.statistics);
   }
 
   // CENA 5 — Encerramento
@@ -81,8 +85,8 @@
     const s = makeScene(stage, "scene-outro", `<h2 class="title" style="font-size:110px"></h2>`);
     const words = Anim.splitWords(s.querySelector(".title"), d.closing);
     const tl = gsap.timeline();
-    tl.from(words, { yPercent: 110, duration: 1, stagger: .12, ease: "power4.out" });
-    return wrap(s, tl, 5);
+    tl.from(words, { yPercent: 110, duration: timing.transition * 2, stagger: timing.transition * .2, ease: "power3.out" });
+    return wrap(s, tl, timing.closing);
   }
 
   window.Scenes = { list: [intro, books, highlights, stats, outro] };
