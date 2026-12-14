@@ -1,0 +1,21 @@
+/* Dimensões da área de animação. Mantenha iguais a CONFIG.width/height em animation.js */
+:root { --stage-w: 1920px; --stage-h: 1080px; }
+
+html, body {
+  margin: 0; padding: 0; background: #000000;
+  overflow: hidden;            /* sem barras de rolagem */
+  width: 100%; height: 100%;
+  cursor: none;                /* sem cursor sobre a animação */
+}
+
+/* Área fixa, independente do tamanho da janela, ancorada no canto superior esquerdo
+   (fácil de gravar: configure o viewport do gravador com o mesmo tamanho). */
+#stage {
+  position: absolute; top: 0; left: 0;
+  width: var(--stage-w); height: var(--stage-h);
+  background: #000000; overflow: hidden;
+}
+#stage canvas { display: block; width: 100%; height: 100%; }
+
+/* Opcional: abrir com ?fit=1 para pré-visualizar reduzido dentro da janela */
+body.fit #stage { transform-origin: top left; }

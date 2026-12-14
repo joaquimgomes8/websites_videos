@@ -54,7 +54,83 @@ function startServer() {
   });
 }
 
-function convertVideo(inputPath, outputPath, startSeconds, durationSeconds) {
+async function startScreenCapture(page, directory) {
+  const session = await page.context().newCDPSession(page);
+  const frames = [];
+  let frameIndex = 0;
+  let captureError;
+  let writeQueue = Promise.resolve();
+  let resolveFirstFrame;
+  let rejectFirstFrame;
+  const firstFrame = new Promise((resolve, reject) => {
+    resolveFirstFrame = resolve;
+    rejectFirstFrame = reject;
+  });
+
+  session.on("Page.screencastFrame", frame => {
+    const filename = `frame-${String(frameIndex++).padStart(6, "0")}.jpg`;
+    writeQueue = writeQueue
+      .then(async () => {
+        if (!Number.isFinite(frame.metadata.timestamp)) {
+          throw new Error("O navegador não forneceu o horário de um quadro gravado.");
+        }
+        await fs.promises.writeFile(
+          path.join(directory, filename),
+          Buffer.from(frame.data, "base64")
+        );
+        frames.push({ filename, timestamp: frame.metadata.timestamp });
+        if (frames.length === 1) resolveFirstFrame();
+      })
+      .catch(error => {
+        captureError = error;
+        rejectFirstFrame(error);
+      })
+      .then(() => session.send("Page.screencastFrameAck", { sessionId: frame.sessionId }))
+      .catch(error => {
+        captureError = captureError || error;
+      });
+  });
+
+  await session.send("Page.startScreencast", {
+    everyNthFrame: 1,
+    format: "jpeg",
+    maxHeight: videoSize.height,
+    maxWidth: videoSize.width,
+    quality: 95
+  });
+  await firstFrame;
+  await writeQueue;
+  const initialFrame = frames.shift();
+  if (initialFrame) {
+    await fs.promises.rm(path.join(directory, initialFrame.filename), { force: true });
+  }
+
+  return async () => {
+    await session.send("Page.stopScreencast");
+    await writeQueue;
+    await session.detach();
+    if (captureError) throw captureError;
+    if (frames.length < 2) throw new Error("A captura terminou sem quadros suficientes para exportar.");
+
+    const tailDuration = 1 / 30;
+    const manifest = [];
+    for (let index = 0; index < frames.length; index++) {
+      manifest.push(`file '${frames[index].filename}'`);
+      const duration = index + 1 < frames.length
+        ? frames[index + 1].timestamp - frames[index].timestamp
+        : tailDuration;
+      manifest.push(`duration ${Math.max(duration, 0.001).toFixed(6)}`);
+    }
+    manifest.push(`file '${frames[frames.length - 1].filename}'`);
+
+    const manifestPath = path.join(directory, "frames.txt");
+    await fs.promises.writeFile(manifestPath, manifest.join("\n"), "utf8");
+    const durationSeconds = frames[frames.length - 1].timestamp - frames[0].timestamp + tailDuration;
+    return { manifestPath, durationSeconds };
+  };
+}
+
+function convertVideo(inputPath, outputPath, durationSeconds) {
   const ffmpegPath = require("ffmpeg-static");
   if (!ffmpegPath || !fs.existsSync(ffmpegPath)) {
     throw new Error("FFmpeg não foi encontrado. Execute npm install novamente para instalar ffmpeg-static.");
@@ -62,8 +138,9 @@ function convertVideo(inputPath, outputPath, startSeconds, durationSeconds) {
 
   const args = [
     "-y",
+    "-f", "concat",
+    "-safe", "0",
     "-i", inputPath,
-    "-ss", startSeconds.toFixed(3),
     "-t", durationSeconds.toFixed(3),
     "-an",
     "-vf", `fps=30,scale=${videoSize.width}:${videoSize.height}:flags=lanczos`,
@@ -91,7 +168,7 @@ async function exportVideo() {
   let context;
   let page;
   let temporaryDirectory;
-  let recordingPath;
+  let stopScreenCapture;
 
   try {
     fs.mkdirSync(outputDirectory, { recursive: true });
@@ -105,11 +182,9 @@ async function exportVideo() {
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({
       viewport: videoSize,
-      deviceScaleFactor: 1,
-      recordVideo: { dir: temporaryDirectory, size: videoSize }
+      deviceScaleFactor: 1
     });
     page = await context.newPage();
-    const recordingStartedAt = Date.now();
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("console", message => {
@@ -152,7 +227,10 @@ async function exportVideo() {
     }
 
     console.log("Gravando a retrospectiva em 1080 × 1920...");
-    const animationStartedAt = Date.now();
+    await page.evaluate(() => {
+      window.retro.master.pause(0);
+    });
+    stopScreenCapture = await startScreenCapture(page, temporaryDirectory);
     await page.evaluate(() => new Promise(resolve => {
       const timeline = window.retro.master;
       const onComplete = timeline.eventCallback("onComplete");
@@ -163,31 +241,26 @@ async function exportVideo() {
       timeline.restart();
     }));
     await page.waitForTimeout(500);
-    const animationDurationSeconds = (Date.now() - animationStartedAt) / 1000;
+    const recording = await stopScreenCapture();
+    stopScreenCapture = undefined;
 
     if (pageErrors.length) {
       throw new Error(`Erro durante a animação: ${pageErrors.join("; ")}`);
     }
 
-    const video = page.video();
     await page.close();
-    recordingPath = await video.path();
     await context.close();
     context = undefined;
     await browser.close();
     browser = undefined;
 
     console.log("Convertendo para MP4...");
-    await convertVideo(
-      recordingPath,
-      outputPath,
-      (animationStartedAt - recordingStartedAt) / 1000,
-      animationDurationSeconds
-    );
+    await convertVideo(recording.manifestPath, outputPath, recording.durationSeconds);
     const output = fs.statSync(outputPath);
     if (!output.size) throw new Error("O arquivo MP4 foi gerado vazio.");
     console.log(`Vídeo pronto: ${outputPath}`);
   } finally {
+    if (stopScreenCapture) await stopScreenCapture();
     if (page && !page.isClosed()) await page.close();
     if (context) await context.close();
     if (browser) await browser.close();
